@@ -1,0 +1,107 @@
+# smk37-port.yaml: every decision for one SMK-37 port, in one place.
+
+firmware:
+  name: "OPN-1"
+  upstream: "https://github.com/hugelton/opn-1.git"
+  base: "3319da4"
+  family: other
+  board_layer: by_hand
+  lost_on_smk:
+    - "TRS MIDI IN / clock in (PH8 is a keyboard matrix row on the SMK-37)"
+  priorities:
+    - "6-channel 4-op FM + 3-channel SSG/PSG + 6-channel YM2608 Rhythm/ADPCM drum synth"
+    - "Direct operator level/envelope fader banks with soft takeover"
+    - "Velocity-sensitive 37 keys and 16 RGB pads with screen-matched colours"
+
+delivery:
+  mode: upstream
+  pr: ""
+  fork: "ra5ta/opn-1 smk37"
+  package: "opn-1-smk37.fwsc, opn-1-smk37-elite.fwsc, opn-1-smk37-mke.fwsc"
+  usb_name: "OPN-1"
+  data_family: "OPN1"
+  copyright: "andrii.tsyhanok (ra5ta)"
+
+models:
+  - pro
+  - elite
+  - mke
+
+keys:
+  middle: fm1
+  outer: extend
+  velocity: factory
+
+pads:
+  pattern: perform
+  order: reading
+  colours: screen
+  idle: dim
+  playhead: bright
+  picker:
+    enabled: false
+  velocity: true
+  notes: "Play pages: 16 white keys F3..G5 with velocity and RGB feedback. PARTS / drum pages: reading order 1-8 top row, 9-16 bottom row."
+
+faders:
+  pattern: banks
+  takeover: soft
+  bank_button: FADER BANK
+  banks:
+    A: [Op 1 Level (TL), Op 2 Level (TL), Op 3 Level (TL), Op 4 Level (TL)]
+    B: [Op 1 Attack (AR), Op 2 Attack (AR), Op 3 Attack (AR), Op 4 Attack (AR)]
+    C: [Op 1 Decay (D1R), Op 2 Decay (D1R), Op 3 Decay (D1R), Op 4 Decay (D1R)]
+    D: [Op 1 Release (RR), Op 2 Release (RR), Op 3 Release (RR), Op 4 Release (RR)]
+  fixed: []
+  screen: bar
+
+wheels:
+  pitch:
+    target: bend
+    range_semitones: 2
+    applies_to: all
+  mod:
+    target: vibrato
+    detail: "YM2608 LFO pitch modulation depth (PMS/MODW) + vibrato"
+  calibration: auto
+
+rules:
+  no_doubles: true
+  doubles_allowed: []
+
+knobs:
+  layout: fm1
+  K1: master
+  K2: select
+  K3: algorithm
+  K4: presets
+  K5: dial 1
+  K6: dial 2
+  K7: dial 3
+  K8: dial 4
+  step: detent
+  pages: {}
+
+buttons:
+  map: printed
+  names: firmware
+  extra:
+    KNOB BANK: "HOME (tap) / PANEL CHECK (hold)"
+    FADER BANK: "cycle fader bank A..D (Op Level / Attack / Decay / Release)"
+    "<": "page back"
+    ">": "page forward"
+
+screen:
+  style: keep
+  colours: "Keep OPN-1 dark amber/teal/operator palette; label bottom dials K5..K8 on BOARD_SMK37"
+  rules:
+    - group screens by meaning; the knob block at the bottom of the screen
+    - the screen shows what you touch first (value next to the thing, a short hint line)
+    - same colours and same places on screen and panel
+    - no hidden modes; play first, few menus
+
+pedal: none
+
+modes: {}
+
+open_questions: []

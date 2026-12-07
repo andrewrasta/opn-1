@@ -1294,6 +1294,9 @@ static int song_text(char *s)                   /* 1: a song is loading or playi
 
 /* ---- the drivers' software vibrato (an instrument's vib_*): after its delay, a triangle from 0 upwards, the
  * pitch rewritten as the driver did (it stepped at 60 Hz; this every 10 ms) */
+#if BOARD_SMK37
+static int32_t smk_mod;                         /* mod wheel 0..127: adds vibrato depth (opn1_smk.h) */
+#endif
 static void vibrato(void)
 {
     static uint32_t last;
@@ -1302,6 +1305,19 @@ static void vibrato(void)
     last = fm1_ms;
     for (ch = 0; ch < 6u; ch++) {
         fmch_t *v = &fmc[ch];
+#if BOARD_SMK37
+        uint32_t depth = (uint32_t)v->p.vib_depth + (uint32_t)(smk_mod * 40 / 127);
+        uint32_t rate = v->p.vib_rate ? v->p.vib_rate : (smk_mod ? 55u : 0u);
+        uint32_t t = fm1_ms - v->t_on, delay = smk_mod ? 0u : v->p.vib_delay * 10u, period;
+        int32_t x, tri, c = 0;
+        if (!v->on || (!depth && !v->vib) || !rate) continue;
+        if (t >= delay && depth) {
+            period = 10000u / rate;             /* ms */
+            x = (int32_t)((t - delay) % period * 4096u / period);
+            tri = x < 1024 ? x : x < 3072 ? 2048 - x : x - 4096;
+            c = (int32_t)depth * tri / 1024;
+        }
+#else
         uint32_t t = fm1_ms - v->t_on, delay = v->p.vib_delay * 10u, period;
         int32_t x, tri, c = 0;
         if (!v->on || !v->p.vib_depth || !v->p.vib_rate) continue;
@@ -1311,6 +1327,7 @@ static void vibrato(void)
             tri = x < 1024 ? x : x < 3072 ? 2048 - x : x - 4096;
             c = (int32_t)v->p.vib_depth * tri / 1024;
         }
+#endif
         if (c != v->vib) {
             v->vib = (int16_t)c;
             fm_pitch(ch);
@@ -1760,6 +1777,10 @@ static void draw_knobs(void)                    /* the page's four: an arc, the 
         uint32_t lit = v == NONE ? 0u : (uint32_t)((v - r[0]) * 45 / (r[1] - r[0]) + 1);
         uint16_t c = page == PG_TONE || page == PG_ENV ? OP_C[op_sel] : OP_C[k];
         for (i = 0; i < 46u; i++) cv_rect(cx + ARC[i][0] - 1, cy + ARC[i][1] - 1, 3, 3, i < lit ? c : C_BOX);
+#if BOARD_SMK37
+        s[0] = 'K'; s[1] = (char)('5' + k); s[2] = 0;
+        text_c(cx - 30, 60, 158, &FONT_S, s, c);
+#endif
         knob_text(page, k, v, s);
         text_c(cx - 30, 60, 178, &FONT_S, s, C_WHITE);
         text_c(cx - 30, 60, 195, &FONT_S, KNOB_NAME[page][k], C_LBL);
@@ -2174,6 +2195,10 @@ static uint16_t chrome(uint32_t y, uint32_t h)
 }
 static void draw_frame(void) { dirty = BANDS_ALL; }   /* (the bands cover the whole screen) */
 
+#if BOARD_SMK37
+#include "opn1_smk.h"
+#endif
+
 static void app_main(void)
 {
     uint32_t prev = 0, k, sel = PANEL_FM, t_load = 0, t_mon = 0, was_playing = 0, mon_auto = 0, shown_v = 0;
@@ -2215,13 +2240,21 @@ static void app_main(void)
         for (k = 0; k < 27u; k++) {
             if (down >> k & 1u) {
                 held[k] = (uint8_t)(base + k);
+#if BOARD_SMK37
+                key_down(sel, held[k], smk_note_vel(SMK_KEY_F3 + k));
+#else
                 key_down(sel, held[k], key_vel);
+#endif
             }
             if (up >> k & 1u) key_up(held[k]);
             fm1_led_key(KEY_LED(k), keys >> k & 1u);
         }
 
         b = fm1_input_edges(&rel);
+#if BOARD_SMK37
+        smk_buttons(b, rel);
+        smk_poll(sel, base, keys);
+#endif
         if (b & (1u << BTN_OCT_DOWN) && oct > -3) oct--;
         if (b & (1u << BTN_OCT_UP) && oct < 3) oct++;
         if (b & (1u << BTN_PLAY) && vgm.playing) song_request(SONG_STOP);   /* (the page starts songs: it streams them) */
@@ -2344,6 +2377,9 @@ static void app_main(void)
         }
         ui_sel = sel;
         ui_oct = oct;
+#if BOARD_SMK37
+        if (!smk_check())
+#endif
         draw_band();
         song_report();
         if (vgm.playing != was_playing) {       /* a song started or ended */
@@ -2363,7 +2399,11 @@ static void app_main(void)
             t_mon = fm1_ms;
             mon_scan();
         }
+#if BOARD_SMK37
+        if (mon && !(fm1_in.buttons >> BTN_KNOB_BANK & 1u)) mon_step();
+#else
         if (mon) mon_step();
+#endif
         arp_run(sel);
         pend_run();
         vibrato();

@@ -154,6 +154,8 @@ again and it finishes.
 To go back to the official firmware or another one, use the
 [FM-1 Firmware Hub](https://fm1.designburgapps.com) in Chrome or Edge.
 
+**M-Vave SMK-37:** see [SMK-37 instructions](SMK37.md).
+
 ## Disclaimer
 
 Installing OPN-1, or any custom firmware, on an M-VAVE FM-1 is done entirely at the owner's own risk. It may void
